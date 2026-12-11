@@ -194,9 +194,15 @@ export class WritrAI {
 		}
 
 		const fromClause = options.from ? ` from ${options.from}` : "";
-		const frontMatterClause = options.translateFrontMatter
-			? " Also translate any string values in the YAML frontmatter."
-			: " Preserve the YAML frontmatter exactly as-is without translating it.";
+		const hasFrontMatter = this.writr.frontMatterRaw !== "";
+		let frontMatterClause = "";
+		if (options.translateFrontMatter) {
+			frontMatterClause =
+				" Also translate any string values in the YAML frontmatter.";
+		} else if (hasFrontMatter) {
+			frontMatterClause =
+				" Preserve the YAML frontmatter exactly as-is without translating it.";
+		}
 
 		const prompt =
 			this.prompts.translation ??
@@ -204,7 +210,7 @@ export class WritrAI {
 
 		let { text } = await generateText({
 			model: this.model,
-			prompt: `${prompt}\n\n---\n\n${this.writr.content}`,
+			prompt: `${prompt}\n\n${this.writr.content}`,
 		});
 
 		text = this.stripCodeFence(text);
