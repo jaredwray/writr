@@ -582,6 +582,55 @@ describe("writr-ai", () => {
 			expect(callCount).toBe(1);
 		});
 
+		it("should omit the frontmatter fence when the document has none", async () => {
+			const source = "# Hello World\n\nThis is a simple test document.";
+			let promptText = "";
+			const model = new MockLanguageModelV3({
+				doGenerate: async (request) => {
+					promptText = JSON.stringify(request.prompt);
+					return {
+						content: [
+							{
+								type: "text" as const,
+								text: "# Hola Mundo\n\nEste es un documento de prueba.",
+							},
+						],
+						finishReason: { unified: "stop" as const, raw: undefined },
+						usage: {
+							inputTokens: {
+								total: 10,
+								noCache: undefined,
+								cacheRead: undefined,
+								cacheWrite: undefined,
+							},
+							outputTokens: {
+								total: 20,
+								text: undefined,
+								reasoning: undefined,
+							},
+						},
+						warnings: [],
+					};
+				},
+			});
+
+			const ai = new WritrAI(new Writr(source), { model });
+			const result = await ai.getTranslation({ to: "es", from: "en" });
+
+			expect(result.body).toContain("Hola Mundo");
+			expect(promptText).toContain("Hello World");
+			expect(promptText).not.toContain("Preserve the YAML frontmatter");
+			expect(promptText).not.toContain("---");
+
+			const withFrontMatter = '---\ntitle: "Hello"\n---\n\n# Hello World';
+			const aiWithFrontMatter = new WritrAI(new Writr(withFrontMatter), {
+				model,
+			});
+			await aiWithFrontMatter.getTranslation({ to: "es", from: "en" });
+
+			expect(promptText).toContain("Preserve the YAML frontmatter");
+		});
+
 		it("should accept from and translateFrontMatter options", async () => {
 			const writr = new Writr('---\ntitle: "Hello"\n---\n\n# Hello World');
 			const translatedContent = '---\ntitle: "Hola"\n---\n\n# Hola Mundo';
