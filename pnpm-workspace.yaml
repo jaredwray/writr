@@ -10,12 +10,13 @@ trustPolicy: no-downgrade # fail if a later version has weaker trust evidence
 # ^0.16.0, which never reaches 0.18.x; keep the Rust vendor in lockstep.
 overrides:
   katex: 0.18.7
-  # undici 7.29.1 (GHSA-qrxm-fqhp-jwvm / CVE-2026-87018 and the
-  # Oct 2026 high set). @ai-sdk/provider-utils and @cacheable/net accept
-  # ^7.29.0 / ^7.24.5. miniflare@5.20261006.1-alpha pins undici@7.29.1
-  # exactly. >=7.30.1 resolves to 8.12.2 under the 7-day gate, so the
-  # 7.x line is forced to 8.12.2. The 8.x line is not overridden.
-  "undici@7": "8.12.2"
+  # This pin covers CVE-2026-133890, CVE-2026-139829, and the related set.
+  # miniflare@5.20261104.0-beta pins undici 7.30.1.
+  # That pin is below the fixed 7.30.4 release.
+  # This override selects 7.30.5 for each 7.x request.
+  # This release also replaces the old 7.29.1 pin.
+  # The 8.x parent ranges allow 8.14.1. The lockfile uses that release.
+  "undici@7": "7.30.5"
   # GHSA-p4f5-76q4-ffq7. Vitest accepts vite 6, 7, or 8.
   # The lockfile resolved vite 8.3.4. This pin uses the patched 8.3.8 release.
   vite: 8.3.8
