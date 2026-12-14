@@ -261,8 +261,8 @@ importers:
         specifier: ^4.0.115
         version: 4.0.115(zod@4.6.7)
       '@ai-sdk/google':
-        specifier: ^4.0.114
-        version: 4.0.114(zod@4.6.7)
+        specifier: ^4.0.133
+        version: 4.0.133(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: ^4.0.111
         version: 4.0.111(zod@4.6.7)
@@ -332,8 +332,8 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google@4.0.114':
-    resolution: {integrity: sha512-8LHlrbu7FFYjQAXCmg60dfc619zu7GhPTTMSs+tLjGh+aFHAFp3HqxGuCQ9zqgLywu+h1bDOrZgizCkExGecjA==}
+  '@ai-sdk/google@4.0.133':
+    resolution: {integrity: sha512-CaDwHTJzwNpqmAmw3ioUUonFKXwA9BYGoJTNywSkPQv0X2AaTlnGY+Mxob6XgqtVgYEdM6Mh6Mb4U9e66YW3pg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2836,10 +2836,10 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/google@4.0.114(zod@4.6.7)':
+  '@ai-sdk/google@4.0.133(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.76(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
   '@ai-sdk/openai@4.0.111(zod@4.6.7)':
@@ -3644,7 +3644,7 @@ snapshots:
   docula@3.0.2(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.7):
     dependencies:
       '@ai-sdk/anthropic': 4.0.115(zod@4.6.7)
-      '@ai-sdk/google': 4.0.114(zod@4.6.7)
+      '@ai-sdk/google': 4.0.133(zod@4.6.7)
       '@ai-sdk/openai': 4.0.111(zod@4.6.7)
       '@cacheable/net': 2.1.0
       ai: 7.1.1(zod@4.6.7)
