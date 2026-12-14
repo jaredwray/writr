@@ -79,7 +79,7 @@
     "test:bindings:mdx": "vitest run --config vitest.bindings.config.ts test/bindings/mdx.test.ts"
   },
   "dependencies": {
-    "ai": "^7.0.165",
+    "ai": "^7.1.1",
     "cacheable": "^2.5.0",
     "hookified": "^3.1.0",
     "html-react-parser": "^6.1.9",
