@@ -6,10 +6,10 @@ strictDepBuilds: true
 dangerouslyAllowAllBuilds: false
 trustPolicy: no-downgrade # fail if a later version has weaker trust evidence
 
-# Pin katex to 0.18.7 (AIKIDO-2026-293837 lineage). rehype-katex@7.0.1 declares
-# ^0.16.0, which never reaches 0.18.x; keep the Rust vendor in lockstep.
+# rehype-katex@7.0.1 declares ^0.16.0. That range never reaches 0.19.x.
+# This pin selects 0.19.1.
 overrides:
-  katex: 0.18.7
+  katex: 0.19.1
   # This pin covers CVE-2026-133890, CVE-2026-139829, and the related set.
   # miniflare@5.20261104.0-beta pins undici 7.30.1.
   # That pin is below the fixed 7.30.4 release.
