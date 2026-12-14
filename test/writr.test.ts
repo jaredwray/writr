@@ -302,6 +302,82 @@ describe("writr", () => {
 		expect(writr.cache.store.get(hashKey)).toEqual(result);
 	});
 
+	it("should drop link and image schemes other than http, https, and mailto", async () => {
+		const markdown = [
+			"[js](javascript:alert(1))",
+			"[JS](JavaScript:alert(1))",
+			"[data](data:text/html,hi)",
+			"![img](data:text/html,hi)",
+			"[ok](https://example.com/a)",
+			"[mail](mailto:a@b.c)",
+			"[rel](/docs:page)",
+			"[query](page?x=1:2)",
+			"[hash](#a:b)",
+			"[file](readme.md)",
+			"[ref][id]",
+			"",
+			"[id]: javascript:alert(2)",
+		].join("\n");
+		const html = await new Writr(markdown).render();
+
+		expect(html).not.toContain("javascript:");
+		expect(html).not.toContain("data:");
+		expect(html).toContain('href=""');
+		expect(html).toContain('src=""');
+		expect(html).toContain('href="https://example.com/a"');
+		expect(html).toContain('href="mailto:a@b.c"');
+		expect(html).toContain('href="/docs:page"');
+		expect(html).toContain('href="page?x=1:2"');
+		expect(html).toContain('href="#a:b"');
+		expect(html).toContain('href="readme.md"');
+	});
+
+	it("should apply afterRender on a cache hit and store the hooked HTML", async () => {
+		const writr = new Writr("Hello SECRET", {
+			renderOptions: { caching: true },
+		});
+		let calls = 0;
+		writr.onHook(WritrHooks.afterRender, (data: { result: string }) => {
+			calls += 1;
+			data.result = data.result.replaceAll("SECRET", "SAFE");
+		});
+
+		const first = await writr.render();
+		expect(first).toContain("SAFE");
+		expect(first).not.toContain("SECRET");
+		expect(writr.cache.get(writr.body, undefined, writr.content)).toEqual(
+			first,
+		);
+
+		const second = await writr.render();
+		expect(calls).toBe(2);
+		expect(second).not.toContain("SECRET");
+		expect(second).toContain("SAFE");
+	});
+
+	it("should apply afterRender on a synchronous cache hit and store the hooked HTML", () => {
+		const writr = new Writr("Hello SECRET", {
+			renderOptions: { caching: true },
+		});
+		let calls = 0;
+		writr.onHook(WritrHooks.afterRender, (data: { result: string }) => {
+			calls += 1;
+			data.result = data.result.replaceAll("SECRET", "SAFE");
+		});
+
+		const first = writr.renderSync();
+		expect(first).toContain("SAFE");
+		expect(first).not.toContain("SECRET");
+		expect(writr.cache.get(writr.body, undefined, writr.content)).toEqual(
+			first,
+		);
+
+		const second = writr.renderSync();
+		expect(calls).toBe(2);
+		expect(second).not.toContain("SECRET");
+		expect(second).toContain("SAFE");
+	});
+
 	it("should return non cached result via options", async () => {
 		const writr = new Writr("# Hello World"); // By defualt cache is enabled
 		const result = await writr.render();

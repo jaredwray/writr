@@ -293,16 +293,24 @@ export class Writr extends Hookified {
 		const resultData = {
 			result: "",
 		};
+		let cacheHit = false;
 		if (cacheEnabled) {
 			const cached = this._cache.get(body, cacheOptions, renderData.content);
 			if (cached) {
-				return cached;
+				resultData.result = cached;
+				cacheHit = true;
 			}
 		}
 
-		const file = await engine.process(body);
-		resultData.result = String(file);
-		if (cacheEnabled) {
+		if (!cacheHit) {
+			const file = await engine.process(body);
+			resultData.result = String(file);
+		}
+
+		// The hook runs on a cache hit too. The cache stores the hooked HTML,
+		// so a later hit cannot return HTML the hook did not see.
+		await this.hook(WritrHooks.afterRender, resultData);
+		if (cacheEnabled && !cacheHit) {
 			this._cache.set(
 				body,
 				resultData.result,
@@ -310,8 +318,6 @@ export class Writr extends Hookified {
 				renderData.content,
 			);
 		}
-
-		await this.hook(WritrHooks.afterRender, resultData);
 
 		return resultData.result;
 	}
@@ -363,17 +369,24 @@ export class Writr extends Hookified {
 		const resultData = {
 			result: "",
 		};
+		let cacheHit = false;
 		/* v8 ignore next -- @preserve */
 		if (cacheEnabled) {
 			const cached = this._cache.get(body, cacheOptions, renderData.content);
 			if (cached) {
-				return cached;
+				resultData.result = cached;
+				cacheHit = true;
 			}
 		}
 
-		const file = engine.processSync(body);
-		resultData.result = String(file);
-		if (cacheEnabled) {
+		if (!cacheHit) {
+			const file = engine.processSync(body);
+			resultData.result = String(file);
+		}
+
+		// Same rule as the async path: run the hook, then store its HTML.
+		this.hook(WritrHooks.afterRender, resultData);
+		if (cacheEnabled && !cacheHit) {
 			this._cache.set(
 				body,
 				resultData.result,
@@ -381,8 +394,6 @@ export class Writr extends Hookified {
 				renderData.content,
 			);
 		}
-
-		this.hook(WritrHooks.afterRender, resultData);
 
 		return resultData.result;
 	}
@@ -718,6 +729,10 @@ export class Writr extends Hookified {
 		}
 
 		processor.use(remarkRehype, rehypeOptions);
+		// Drop link and image schemes other than http, https, and mailto.
+		// A URL with no scheme stays. This step is before the raw HTML stage,
+		// so opted-in raw HTML keeps the URLs the author wrote.
+		processor.use(sanitizeLinkAndImageUrls);
 
 		if (options.rawHtml) {
 			processor.use(rehypeRaw);
@@ -782,6 +797,72 @@ export class Writr extends Hookified {
 
 		return current;
 	}
+}
+
+const ALLOWED_URL_PROTOCOLS = new Set(["http", "https", "mailto"]);
+
+type UrlNode = {
+	type: string;
+	tagName?: string;
+	properties?: Record<string, unknown>;
+	children?: UrlNode[];
+};
+
+// A scheme is the text before the first colon, unless that colon sits
+// after /, ?, or #. Those URLs are relative and stay.
+function isAllowedUrl(url: string): boolean {
+	const colon = url.indexOf(":");
+	if (colon < 0) {
+		return true;
+	}
+
+	const slash = url.indexOf("/");
+	const question = url.indexOf("?");
+	const hash = url.indexOf("#");
+	if (
+		(slash !== -1 && colon > slash) ||
+		(question !== -1 && colon > question) ||
+		(hash !== -1 && colon > hash)
+	) {
+		return true;
+	}
+
+	return ALLOWED_URL_PROTOCOLS.has(url.slice(0, colon).toLowerCase());
+}
+
+function clearDisallowedUrl(
+	properties: Record<string, unknown>,
+	name: string,
+): void {
+	const value = properties[name];
+	if (typeof value === "string" && !isAllowedUrl(value)) {
+		properties[name] = "";
+	}
+}
+
+function sanitizeUrlNode(node: UrlNode): void {
+	if (node.type === "element" && node.tagName && node.properties) {
+		const tag = node.tagName.toLowerCase();
+		if (tag === "a") {
+			clearDisallowedUrl(node.properties, "href");
+		}
+
+		if (tag === "img") {
+			clearDisallowedUrl(node.properties, "src");
+		}
+	}
+
+	if (node.children) {
+		for (const child of node.children) {
+			sanitizeUrlNode(child);
+		}
+	}
+}
+
+function sanitizeLinkAndImageUrls() {
+	return (tree: UrlNode) => {
+		sanitizeUrlNode(tree);
+	};
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: mdx AST node types are not exported

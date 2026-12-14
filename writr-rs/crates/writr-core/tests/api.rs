@@ -230,6 +230,40 @@ fn katex_version_is_pinned() {
 }
 
 #[test]
+fn link_and_image_schemes_stay_http_https_mailto_or_relative() {
+	let options = RenderOptions::all_off();
+	let html = render(
+		"[js](javascript:alert(1))\n\n[JS](JavaScript:alert(1))\n\n[data](data:text/html,hi)\n\n![img](data:text/html,hi)\n\n[ok](https://example.com/a)\n\n[mail](mailto:a@b.c)\n\n[rel](/docs:page)\n\n[query](page?x=1:2)\n\n[hash](#a:b)\n\n[file](readme.md)\n\n[ref][id]\n\n![pic][pic]\n\n[id]: javascript:alert(2)\n\n[pic]: data:text/html,pic\n",
+		&options,
+	)
+	.unwrap();
+	assert!(!html.contains("javascript:"), "{html}");
+	assert!(!html.contains("JavaScript:"), "{html}");
+	assert!(!html.contains("data:"), "{html}");
+	assert!(html.contains("href=\"\""), "{html}");
+	assert!(html.contains("src=\"\""), "{html}");
+	assert!(html.contains("href=\"https://example.com/a\""), "{html}");
+	assert!(html.contains("href=\"mailto:a@b.c\""), "{html}");
+	assert!(html.contains("href=\"/docs:page\""), "{html}");
+	assert!(html.contains("href=\"page?x=1:2\""), "{html}");
+	assert!(html.contains("href=\"#a:b\""), "{html}");
+	assert!(html.contains("href=\"readme.md\""), "{html}");
+
+	let mdx = RenderOptions {
+		mdx: true,
+		..RenderOptions::all_off()
+	};
+	let mdx_html = render("<a href=\"javascript:alert(1)\">x</a>", &mdx).unwrap();
+	assert!(!mdx_html.contains("javascript:"), "{mdx_html}");
+	assert!(mdx_html.contains("href=\"\""), "{mdx_html}");
+	let mdx_ok = render("<img src=\"https://example.com/a.png\" alt=\"a\" />", &mdx).unwrap();
+	assert!(
+		mdx_ok.contains("src=\"https://example.com/a.png\""),
+		"{mdx_ok}"
+	);
+}
+
+#[test]
 fn mdx_duplicate_attributes_use_js_object_semantics() {
 	// Oracle-verified against the JS engine: a repeated JSX attribute keeps
 	// its first position but takes the last value (`properties[name] = v`).
