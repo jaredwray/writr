@@ -12,8 +12,10 @@
 
 set -euo pipefail
 
-export SAFE_CHAIN_VERSION="1.5.15"
-SAFE_CHAIN_INSTALLER_SHA256="de0565e3d6346407a604e84e639e95fea8758748063da2216bbfdca5feda5dd2"
+# Safe Chain 1.5.15 breaks pnpm 12. Release 1.5.20 fixes that break.
+# 1.5.30 is the newest release that is at least 7 days old.
+export SAFE_CHAIN_VERSION="1.5.30"
+SAFE_CHAIN_INSTALLER_SHA256="c2e65ef2ae0d51cd120866297089dde88a148a0e8a4816a111c43bd60ab8293d"
 SAFE_CHAIN_INSTALLER_URL="https://github.com/AikidoSec/safe-chain/releases/download/${SAFE_CHAIN_VERSION}/install-safe-chain.sh"
 SAFE_CHAIN_SHIMS="${HOME}/.safe-chain/shims"
 SAFE_CHAIN_BIN="${HOME}/.safe-chain/bin"
