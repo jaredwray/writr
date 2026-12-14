@@ -178,9 +178,6 @@ importers:
       cacheable:
         specifier: ^2.5.0
         version: 2.5.0
-      hashery:
-        specifier: ^3.0.5
-        version: 3.0.5
       hookified:
         specifier: ^3.1.0
         version: 3.1.0

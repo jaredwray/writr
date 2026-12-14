@@ -9,6 +9,16 @@ import {
 	productPageWithMarkdown,
 } from "./content-fixtures.js";
 
+function djb2(text: string): string {
+	let hash = 5381;
+	for (let index = 0; index < text.length; index++) {
+		hash = (hash << 5) + hash + text.charCodeAt(index);
+		hash >>>= 0;
+	}
+
+	return hash.toString(16).padStart(8, "0");
+}
+
 function createMockModel(jsonResponse: Record<string, unknown>) {
 	return new MockLanguageModelV3({
 		doGenerate: async () => ({
@@ -73,6 +83,24 @@ describe("writr-ai-cache", () => {
 		const hash1 = cache.hash("key", "context");
 		const hash2 = cache.hash("key", "context");
 		expect(hash1).toEqual(hash2);
+	});
+
+	it("should keep separate entries when two contexts share a 32-bit hash", () => {
+		// These two contexts collide under DJB2 of JSON.stringify({ key, context }).
+		// The old AI cache used that 32-bit hash as the entry id.
+		const key = "metadata:{}";
+		const first = "9g0>9_";
+		const second = ":Dp~|>";
+		expect(djb2(JSON.stringify({ key, context: first }))).toEqual(
+			djb2(JSON.stringify({ key, context: second })),
+		);
+
+		const cache = new WritrAICache();
+		cache.set(key, first, { title: "first" });
+		expect(cache.get(key, second)).toBeUndefined();
+		cache.set(key, second, { title: "second" });
+		expect(cache.get(key, first)).toEqual({ title: "first" });
+		expect(cache.get(key, second)).toEqual({ title: "second" });
 	});
 
 	it("should clear the cache", () => {

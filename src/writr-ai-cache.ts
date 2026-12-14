@@ -1,10 +1,9 @@
+import { createHash } from "node:crypto";
 import { CacheableMemory } from "cacheable";
-import { Hashery } from "hashery";
 
 export class WritrAICache {
 	private readonly _store: CacheableMemory = new CacheableMemory();
 	private readonly _hashStore: CacheableMemory = new CacheableMemory();
-	private readonly _hash: Hashery = new Hashery();
 
 	public get store(): CacheableMemory {
 		return this._store;
@@ -32,7 +31,9 @@ export class WritrAICache {
 			return result;
 		}
 
-		const hash = this._hash.toHashSync(content);
+		// SHA-256 over the key and the document. A 32-bit hash can collide,
+		// and then one document reads another document's cached result.
+		const hash = createHash("sha256").update(cacheKey).digest("hex");
 		this._hashStore.set(cacheKey, hash);
 		return hash;
 	}
