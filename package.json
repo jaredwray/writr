@@ -81,7 +81,7 @@
   "dependencies": {
     "ai": "^7.1.1",
     "cacheable": "^2.5.0",
-    "hookified": "^3.1.0",
+    "hookified": "^3.2.0",
     "html-react-parser": "^6.1.9",
     "js-yaml": "^5.5.0",
     "react": "^19.3.1",
