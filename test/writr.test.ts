@@ -302,6 +302,36 @@ describe("writr", () => {
 		expect(writr.cache.store.get(hashKey)).toEqual(result);
 	});
 
+	it("should drop link and image schemes other than http, https, and mailto", async () => {
+		const markdown = [
+			"[js](javascript:alert(1))",
+			"[JS](JavaScript:alert(1))",
+			"[data](data:text/html,hi)",
+			"![img](data:text/html,hi)",
+			"[ok](https://example.com/a)",
+			"[mail](mailto:a@b.c)",
+			"[rel](/docs:page)",
+			"[query](page?x=1:2)",
+			"[hash](#a:b)",
+			"[file](readme.md)",
+			"[ref][id]",
+			"",
+			"[id]: javascript:alert(2)",
+		].join("\n");
+		const html = await new Writr(markdown).render();
+
+		expect(html).not.toContain("javascript:");
+		expect(html).not.toContain("data:");
+		expect(html).toContain('href=""');
+		expect(html).toContain('src=""');
+		expect(html).toContain('href="https://example.com/a"');
+		expect(html).toContain('href="mailto:a@b.c"');
+		expect(html).toContain('href="/docs:page"');
+		expect(html).toContain('href="page?x=1:2"');
+		expect(html).toContain('href="#a:b"');
+		expect(html).toContain('href="readme.md"');
+	});
+
 	it("should return non cached result via options", async () => {
 		const writr = new Writr("# Hello World"); // By defualt cache is enabled
 		const result = await writr.render();

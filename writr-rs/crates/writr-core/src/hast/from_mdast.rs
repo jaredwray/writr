@@ -209,7 +209,7 @@ impl<'a> State<'a> {
 			}
 			mdast::Node::Image(image) => {
 				let mut element = Element::new("img");
-				element.push_property("src", normalize_uri(&image.url));
+				element.push_property("src", safe_url(&image.url));
 				element.push_property("alt", image.alt.as_str());
 				if let Some(title) = &image.title {
 					element.push_property("title", title.as_str());
@@ -516,7 +516,7 @@ impl<'a> State<'a> {
 			)));
 		};
 		let mut element = Element::new("img");
-		element.push_property("src", normalize_uri(&definition.url));
+		element.push_property("src", safe_url(&definition.url));
 		element.push_property("alt", reference.alt.as_str());
 		if let Some(title) = &definition.title {
 			element.push_property("title", title.as_str());
@@ -668,7 +668,16 @@ impl<'a> State<'a> {
 				match &property.value {
 					None => element.set_property(&property.name, true),
 					Some(mdast::AttributeValue::Literal(value)) => {
-						element.set_property(&property.name, value.as_str());
+						let stored = if is_url_sink(&element.tag_name, &property.name) {
+							if is_allowed_url(value) {
+								value.clone()
+							} else {
+								String::new()
+							}
+						} else {
+							value.clone()
+						};
+						element.set_property(&property.name, stored);
 					}
 					Some(mdast::AttributeValue::Expression(_)) => {}
 				}
@@ -836,11 +845,44 @@ const OCTICON_CAUTION: &str = "M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.
 // Stateless helpers
 // ---------------------------------------------------------------------------
 
+/// `a[href]` and `img[src]`. MDX checks the author string.
+/// Markdown sinks use [`safe_url`], which encodes the URL first.
+fn is_url_sink(tag: &str, name: &str) -> bool {
+	(tag.eq_ignore_ascii_case("a") && name.eq_ignore_ascii_case("href"))
+		|| (tag.eq_ignore_ascii_case("img") && name.eq_ignore_ascii_case("src"))
+}
+
+/// A scheme is the text before the first colon, unless that colon sits
+/// after `/`, `?`, or `#`. Those URLs are relative and stay.
+/// Allowed schemes are `http`, `https`, and `mailto`.
+fn is_allowed_url(url: &str) -> bool {
+	let Some(colon) = url.find(':') else {
+		return true;
+	};
+	let slash = url.find('/');
+	let question = url.find('?');
+	let hash = url.find('#');
+	if slash.is_some_and(|index| colon > index)
+		|| question.is_some_and(|index| colon > index)
+		|| hash.is_some_and(|index| colon > index)
+	{
+		return true;
+	}
+	let protocol = url[..colon].to_ascii_lowercase();
+	matches!(protocol.as_str(), "http" | "https" | "mailto")
+}
+
+fn safe_url(url: &str) -> String {
+	let value = normalize_uri(url);
+	if is_allowed_url(&value) {
+		value
+	} else {
+		String::new()
+	}
+}
+
 fn link_properties(href_key: &str, url: &str, title: Option<&str>) -> Vec<(String, PropertyValue)> {
-	let mut properties = vec![(
-		href_key.to_string(),
-		PropertyValue::String(normalize_uri(url)),
-	)];
+	let mut properties = vec![(href_key.to_string(), PropertyValue::String(safe_url(url)))];
 	if let Some(title) = title {
 		properties.push(("title".to_string(), PropertyValue::String(title.into())));
 	}
