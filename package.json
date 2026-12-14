@@ -105,7 +105,7 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.115",
     "@ai-sdk/google": "^4.0.133",
-    "@ai-sdk/openai": "^4.0.111",
+    "@ai-sdk/openai": "^4.0.130",
     "@biomejs/biome": "^2.6.10",
     "@monstermann/tinybench-pretty-printer": "^0.3.0",
     "@types/node": "^24.19.4",
