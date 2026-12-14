@@ -332,6 +332,52 @@ describe("writr", () => {
 		expect(html).toContain('href="readme.md"');
 	});
 
+	it("should apply afterRender on a cache hit and store the hooked HTML", async () => {
+		const writr = new Writr("Hello SECRET", {
+			renderOptions: { caching: true },
+		});
+		let calls = 0;
+		writr.onHook(WritrHooks.afterRender, (data: { result: string }) => {
+			calls += 1;
+			data.result = data.result.replaceAll("SECRET", "SAFE");
+		});
+
+		const first = await writr.render();
+		expect(first).toContain("SAFE");
+		expect(first).not.toContain("SECRET");
+		expect(writr.cache.get(writr.body, undefined, writr.content)).toEqual(
+			first,
+		);
+
+		const second = await writr.render();
+		expect(calls).toBe(2);
+		expect(second).not.toContain("SECRET");
+		expect(second).toContain("SAFE");
+	});
+
+	it("should apply afterRender on a synchronous cache hit and store the hooked HTML", () => {
+		const writr = new Writr("Hello SECRET", {
+			renderOptions: { caching: true },
+		});
+		let calls = 0;
+		writr.onHook(WritrHooks.afterRender, (data: { result: string }) => {
+			calls += 1;
+			data.result = data.result.replaceAll("SECRET", "SAFE");
+		});
+
+		const first = writr.renderSync();
+		expect(first).toContain("SAFE");
+		expect(first).not.toContain("SECRET");
+		expect(writr.cache.get(writr.body, undefined, writr.content)).toEqual(
+			first,
+		);
+
+		const second = writr.renderSync();
+		expect(calls).toBe(2);
+		expect(second).not.toContain("SECRET");
+		expect(second).toContain("SAFE");
+	});
+
 	it("should return non cached result via options", async () => {
 		const writr = new Writr("# Hello World"); // By defualt cache is enabled
 		const result = await writr.render();

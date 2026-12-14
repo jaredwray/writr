@@ -293,16 +293,24 @@ export class Writr extends Hookified {
 		const resultData = {
 			result: "",
 		};
+		let cacheHit = false;
 		if (cacheEnabled) {
 			const cached = this._cache.get(body, cacheOptions, renderData.content);
 			if (cached) {
-				return cached;
+				resultData.result = cached;
+				cacheHit = true;
 			}
 		}
 
-		const file = await engine.process(body);
-		resultData.result = String(file);
-		if (cacheEnabled) {
+		if (!cacheHit) {
+			const file = await engine.process(body);
+			resultData.result = String(file);
+		}
+
+		// The hook runs on a cache hit too. The cache stores the hooked HTML,
+		// so a later hit cannot return HTML the hook did not see.
+		await this.hook(WritrHooks.afterRender, resultData);
+		if (cacheEnabled && !cacheHit) {
 			this._cache.set(
 				body,
 				resultData.result,
@@ -310,8 +318,6 @@ export class Writr extends Hookified {
 				renderData.content,
 			);
 		}
-
-		await this.hook(WritrHooks.afterRender, resultData);
 
 		return resultData.result;
 	}
@@ -363,17 +369,24 @@ export class Writr extends Hookified {
 		const resultData = {
 			result: "",
 		};
+		let cacheHit = false;
 		/* v8 ignore next -- @preserve */
 		if (cacheEnabled) {
 			const cached = this._cache.get(body, cacheOptions, renderData.content);
 			if (cached) {
-				return cached;
+				resultData.result = cached;
+				cacheHit = true;
 			}
 		}
 
-		const file = engine.processSync(body);
-		resultData.result = String(file);
-		if (cacheEnabled) {
+		if (!cacheHit) {
+			const file = engine.processSync(body);
+			resultData.result = String(file);
+		}
+
+		// Same rule as the async path: run the hook, then store its HTML.
+		this.hook(WritrHooks.afterRender, resultData);
+		if (cacheEnabled && !cacheHit) {
 			this._cache.set(
 				body,
 				resultData.result,
@@ -381,8 +394,6 @@ export class Writr extends Hookified {
 				renderData.content,
 			);
 		}
-
-		this.hook(WritrHooks.afterRender, resultData);
 
 		return resultData.result;
 	}
