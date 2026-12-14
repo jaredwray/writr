@@ -103,7 +103,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "^4.0.99",
+    "@ai-sdk/anthropic": "^4.0.115",
     "@ai-sdk/google": "^4.0.114",
     "@ai-sdk/openai": "^4.0.111",
     "@biomejs/biome": "^2.6.10",
