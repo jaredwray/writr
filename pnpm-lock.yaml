@@ -282,8 +282,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       docula:
-        specifier: ^3.0.2
-        version: 3.0.2(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.7)
+        specifier: ^3.0.3
+        version: 3.0.3(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.7)
       dotenv:
         specifier: ^18.0.9
         version: 18.0.9
@@ -1453,8 +1453,8 @@ packages:
   doctypes@1.1.0:
     resolution: {integrity: sha512-LLBi6pEqS6Do3EKQ3J0NqHWV5hhb78Pi8vvESYwyOy2c31ZEZVdtitdzsQsKb7878PEERhzUk0ftqGhG6Mz+pQ==}
 
-  docula@3.0.2:
-    resolution: {integrity: sha512-GuT4QRPoYpUZNXXuiL4u8owXZs+5qpfXmocNvbeOWXOFuPMsX9BzePOSiFD5gyZlglPBlGQB4t69P//b6g5Rjw==}
+  docula@3.0.3:
+    resolution: {integrity: sha512-a2c2mKIyoJdWdKHOeCQMQEXcDPgFkwe/5zCpGYTOqhsMIdYRzS49fGHuZjdeDNg3+oIPasz7hf4CJYjJHBaTTg==}
     engines: {node: ^22.19.0 || >=24.0.0}
     hasBin: true
 
@@ -3614,7 +3614,7 @@ snapshots:
 
   doctypes@1.1.0: {}
 
-  docula@3.0.2(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.7):
+  docula@3.0.3(@types/react@19.3.3)(supports-color@10.2.2)(zod@4.6.7):
     dependencies:
       '@ai-sdk/anthropic': 4.0.115(zod@4.6.7)
       '@ai-sdk/google': 4.0.133(zod@4.6.7)
