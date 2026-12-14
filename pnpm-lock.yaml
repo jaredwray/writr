@@ -203,8 +203,8 @@ importers:
         specifier: ^6.1.10
         version: 6.1.10(@types/react@19.3.3)(react@19.3.1)
       js-yaml:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1846,8 +1846,8 @@ packages:
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
 
-  js-yaml@5.5.0:
-    resolution: {integrity: sha512-paNr4LFIFPjeeSmwNYdrb8FafLLG/Cr2Af3GjbsHJ5CxIjH4r0c2emlmRdAtpPAieP1gRVzk6buBbVP5gBMGAg==}
+  js-yaml@5.5.1:
+    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
     hasBin: true
 
   json-schema@0.4.0:
@@ -4079,7 +4079,7 @@ snapshots:
 
   js-tokens@10.0.0: {}
 
-  js-yaml@5.5.0:
+  js-yaml@5.5.1:
     dependencies:
       argparse: 3.0.3
 
@@ -5395,7 +5395,7 @@ snapshots:
       hashery: 3.0.5
       hookified: 3.2.0
       html-react-parser: 6.1.10(@types/react@19.3.3)(react@19.3.1)
-      js-yaml: 5.5.0
+      js-yaml: 5.5.1
       react: 19.3.1
       rehype-highlight: 7.0.2
       rehype-katex: 7.0.1

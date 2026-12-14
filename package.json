@@ -83,7 +83,7 @@
     "cacheable": "^2.5.0",
     "hookified": "^3.2.0",
     "html-react-parser": "^6.1.10",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.5.1",
     "react": "^19.3.1",
     "rehype-highlight": "^7.0.2",
     "rehype-katex": "^7.0.1",
