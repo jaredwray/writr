@@ -29,6 +29,6 @@
 		"@napi-rs/wasm-runtime": "^1.2.7",
 		"emnapi": "1.11.3",
 		"esbuild": "0.28.2",
-		"playwright-core": "^1.65.0"
+		"playwright-core": "^1.65.2"
 	}
 }
