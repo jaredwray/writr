@@ -823,7 +823,7 @@ const writr = new Writr('# Hello', { ai: { model: anthropic('claude-sonnet-5-5')
 
 // Google
 const google = createGoogleGenerativeAI({ apiKey: 'your-google-key' });
-const writr = new Writr('# Hello', { ai: { model: google('gemini-3.6-flash') } });
+const writr = new Writr('# Hello', { ai: { model: google('gemini-4-hydrogen') } });
 ```
 
 ## Metadata
