@@ -5,7 +5,7 @@ Source: html5ever 0.39.0, crates.io checksum
 MIT/Apache-2.0 licenses are retained. Dependencies and version are unchanged.
 Cargo uses this directory through `[patch.crates-io]`.
 
-The Writr JS oracle pins parse5 7.3.0. html5ever 0.39 implements newer select
+The Writr JS oracle pins parse5 8.1.1. html5ever 0.39 implements newer select
 parsing that preserves children the oracle drops. Restore the upstream
 html5ever-v0.35.0 InSelect/InSelectInTable algorithms and transitions, adapted
 to the current token-match syntax. Source:

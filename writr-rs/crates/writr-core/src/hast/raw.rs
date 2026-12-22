@@ -1,4 +1,4 @@
-//! Port of rehype-raw@7.0.0 / hast-util-raw@9.1.0 over html5ever.
+//! Port of rehype-raw@7.0.0 / hast-util-raw@9.2.2 over html5ever.
 //!
 //! The JS utility replays the hast tree through parse5's tree builder —
 //! synthesizing start/end/character/comment tokens for existing nodes — and
@@ -33,6 +33,14 @@ use html5ever::tree_builder::{TreeBuilder, TreeBuilderOpts};
 use html5ever::{ns, Attribute, LocalName, QualName};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+fn is_html_whitespace_byte(byte: u8) -> bool {
+	matches!(byte, b'\t' | b'\n' | b'\x0c' | b'\r' | b' ')
+}
+
+fn is_html_whitespace_run(value: &str) -> bool {
+	!value.is_empty() && value.bytes().all(is_html_whitespace_byte)
+}
 
 /// html-void-elements@3.0.0 (same list the serializer uses).
 const VOID_ELEMENTS: &[&str] = &[
@@ -214,10 +222,10 @@ impl Arena {
 struct ArenaSink {
 	arena: Rc<RefCell<Arena>>,
 	document: usize,
-	/// Set while a pending table-text batch contains synthesized (hast text
-	/// node) characters. parse5 types synthesized tokens as CHARACTER — never
-	/// WHITESPACE_CHARACTER — so such batches are foster-parented out of
-	/// tables even when they are pure whitespace; html5ever classifies by
+	/// Set while a pending table-text batch contains synthesized non-whitespace
+	/// characters. hast-util-raw 9.1.1 splits whitespace, so a pure whitespace
+	/// batch stays in the table. A non-whitespace batch is still a CHARACTER
+	/// token and foster-parents out of the table. html5ever classifies by
 	/// content, so the sink re-routes those appends to match.
 	synthesized_text_pending: Rc<Cell<bool>>,
 }
@@ -537,6 +545,10 @@ struct Driver {
 	last_start_tag: RefCell<Option<String>>,
 	/// Approximation of parse5's `inForeignNode` for synthesized tags.
 	foreign_depth: Cell<usize>,
+	/// parse5 `skipNextNewLine` for synthesized tokens. `_processToken` does
+	/// not clear this flag on a start tag, so a newline after `<pre><code>`
+	/// still drops.
+	skip_next_newline: Cell<bool>,
 }
 
 impl Driver {
@@ -576,28 +588,66 @@ impl Driver {
 			state: Cell::new(TrackedState::Data),
 			last_start_tag: RefCell::new(None),
 			foreign_depth: Cell::new(0),
+			skip_next_newline: Cell::new(false),
 		}
 	}
 
 	/// Send a synthesized token straight to the tree builder (parse5's
 	/// `parser._processToken`), applying start-tag state switches.
-	fn process_synthesized(&self, token: Token, apply_state: bool) {
+	fn process_synthesized(&self, mut token: Token, apply_state: bool) {
+		let is_start_tag = matches!(
+			&token,
+			Token::TagToken(tag) if tag.kind == TagKind::StartTag
+		);
 		let is_end_tag = matches!(
 			&token,
 			Token::TagToken(tag) if tag.kind == TagKind::EndTag
 		);
+		// parse5 `_processToken` does not clear skipNextNewLine on a start tag.
+		if self.skip_next_newline.get() && !is_start_tag {
+			self.skip_next_newline.set(false);
+			if let Token::CharacterTokens(text) = &mut token {
+				if text.starts_with('\n') {
+					text.pop_front(1);
+					if text.is_empty() {
+						return;
+					}
+				}
+			}
+		}
 		let is_text = matches!(
 			&token,
 			Token::CharacterTokens(_) | Token::NullCharacterToken
 		);
-		if is_text {
+		if let Token::CharacterTokens(text) = &token {
+			self.builder
+				.sink
+				.synthesized_text_pending
+				.set(!is_html_whitespace_run(text));
+		} else if matches!(token, Token::NullCharacterToken) {
 			self.builder.sink.synthesized_text_pending.set(true);
 		}
+		let start_tag_name = match &token {
+			Token::TagToken(tag) if tag.kind == TagKind::StartTag => Some(tag.name.to_string()),
+			_ => None,
+		};
 		let result = self.builder.process_token(token, 0);
 		if !is_text {
 			// A non-character token flushes any pending table text during
 			// its own processing (above); the batch is over afterwards.
 			self.builder.sink.synthesized_text_pending.set(false);
+		}
+		if matches!(
+			start_tag_name.as_deref(),
+			Some("pre" | "listing" | "textarea")
+		) {
+			// html5ever drops a newline on the next token of any kind.
+			// Consume that flag so synthesized start tags keep parse5 skip
+			// state for a later newline.
+			let _ = self
+				.builder
+				.process_token(Token::CharacterTokens(StrTendril::new()), 0);
+			self.skip_next_newline.set(true);
 		}
 		if apply_state && !is_end_tag {
 			match result {
@@ -607,6 +657,12 @@ impl Driver {
 				TokenSinkResult::Plaintext => self.state.set(TrackedState::Plaintext),
 				_ => {}
 			}
+		}
+		// hast-util-raw 9.2.2 sets the tokenizer from parser content state
+		// after a synthesized end tag. In TEXT mode any end tag pops the
+		// raw-text element, so later raw HTML tokenizes in the data state.
+		if is_end_tag && self.state.get() != TrackedState::Plaintext {
+			self.state.set(TrackedState::Data);
 		}
 	}
 
@@ -699,9 +755,23 @@ impl Driver {
 	}
 
 	fn text(&self, value: &str) {
-		// (parse5 resets mid-tag tokenizer states here; the tracked state
-		// only ever holds content states, so no reset is needed.)
-		self.process_synthesized(Token::CharacterTokens(StrTendril::from_slice(value)), false);
+		// hast-util-raw 9.1.1 splits whitespace the same way the tokenizer
+		// does. parse5 then keeps table whitespace and can drop a newline
+		// after pre, listing, or textarea.
+		let bytes = value.as_bytes();
+		let mut start = 0;
+		while start < bytes.len() {
+			let whitespace = is_html_whitespace_byte(bytes[start]);
+			let mut end = start + 1;
+			while end < bytes.len() && is_html_whitespace_byte(bytes[end]) == whitespace {
+				end += 1;
+			}
+			self.process_synthesized(
+				Token::CharacterTokens(StrTendril::from_slice(&value[start..end])),
+				false,
+			);
+			start = end;
+		}
 	}
 
 	fn raw(&self, value: &str) {
@@ -1127,7 +1197,7 @@ mod tests {
 	}
 
 	// Synthesized (non-raw) element shapes the markdown pipeline cannot
-	// produce, verified verbatim against hast-util-raw@9.1.0 +
+	// produce, verified verbatim against hast-util-raw@9.2.2 +
 	// hast-util-to-html@9.0.5.
 
 	#[test]
