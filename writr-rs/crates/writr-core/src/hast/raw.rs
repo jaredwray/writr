@@ -631,23 +631,38 @@ impl Driver {
 			Token::TagToken(tag) if tag.kind == TagKind::StartTag => Some(tag.name.to_string()),
 			_ => None,
 		};
+		let nodes_before = self.builder.sink.arena.borrow().nodes.len();
 		let result = self.builder.process_token(token, 0);
 		if !is_text {
 			// A non-character token flushes any pending table text during
 			// its own processing (above); the batch is over afterwards.
 			self.builder.sink.synthesized_text_pending.set(false);
 		}
-		if matches!(
-			start_tag_name.as_deref(),
-			Some("pre" | "listing" | "textarea")
-		) {
-			// html5ever drops a newline on the next token of any kind.
-			// Consume that flag so synthesized start tags keep parse5 skip
-			// state for a later newline.
-			let _ = self
-				.builder
-				.process_token(Token::CharacterTokens(StrTendril::new()), 0);
-			self.skip_next_newline.set(true);
+		if let Some(name) = start_tag_name.as_deref() {
+			if matches!(name, "pre" | "listing" | "textarea") {
+				// InSelect ignores a synthesized pre tag and keeps its text.
+				// Set the newline flag only when the tree builder accepts
+				// the element.
+				let accepted = {
+					let arena = self.builder.sink.arena.borrow();
+					arena.nodes[nodes_before..].iter().any(|node| {
+						matches!(
+							node,
+							ArenaNode::Element { name: elem_name, .. }
+								if elem_name.local.as_ref() == name
+						)
+					})
+				};
+				if accepted {
+					// html5ever drops a newline on the next token of any kind.
+					// Consume that flag so synthesized start tags keep parse5 skip
+					// state for a later newline.
+					let _ = self
+						.builder
+						.process_token(Token::CharacterTokens(StrTendril::new()), 0);
+					self.skip_next_newline.set(true);
+				}
+			}
 		}
 		if apply_state && !is_end_tag {
 			match result {
