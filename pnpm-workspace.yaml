@@ -17,6 +17,10 @@ overrides:
   # GHSA-37g9-w4hg-h9qr / CVE-2026-140009. miniflare requests ws 8.21.0.
   # The gate resolves that request to 8.23.1.
   "miniflare>ws": "8.23.1"
+  # GHSA-wpgp-r9j3-rqqg. style-to-object@2.0.2 pins inline-style-parser 0.2.9.
+  # The patched release is inline-style-parser 0.2.11.
+  # style-to-object 2.0.4 is still inside the 7-day cooldown.
+  "style-to-object>inline-style-parser": "0.2.11"
 
 # Lifecycle-script exceptions — each entry is a reviewed security exception.
 # esbuild: used by tsdown / the JS build.
